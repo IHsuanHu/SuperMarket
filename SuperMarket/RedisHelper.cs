@@ -40,7 +40,7 @@ namespace SuperMarket
         }
 
         // Create Redisearch vector index — call only once
-        public static void CreateVectorIndex()
+        public static void CreateProductIndex()
         {
             var server = _redis.GetServer(_redis.GetEndPoints()[0]);
 
@@ -403,12 +403,13 @@ namespace SuperMarket
             _db.SetAdd($"customer:{customerId}:orders", orderId);
         }
 
-        public static void SetInventoryHash(string productId, decimal stockAdded, decimal stockRemoved, decimal currentStock, float[] vector)
+        public static void SetInventoryHash(string inventoryId, int productId, decimal stockAdded, decimal stockRemoved, decimal currentStock, float[] vector)
         {
             byte[] vectorBytes = FloatArrayToByteArray(vector);
 
             HashEntry[] entries = new HashEntry[]
              {
+                new HashEntry("IID", inventoryId),
                 new HashEntry("ProductID", productId),
                 new HashEntry("StockAdded", (double)stockAdded),
                 new HashEntry("StockRemoved", (double)stockRemoved),
@@ -416,7 +417,7 @@ namespace SuperMarket
                 new HashEntry("vector", vectorBytes)
             };
 
-            _db.HashSet($"inventory:{productId}", entries);
+            _db.HashSet($"inventory:{inventoryId}", entries);
         }
 
         public class Inventory

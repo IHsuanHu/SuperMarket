@@ -21,34 +21,6 @@ namespace SuperMarket
         private Dictionary<string, float[]> embeddingCache = new Dictionary<string, float[]>();
         private SemaphoreSlim semaphore = new SemaphoreSlim(1);
 
-        private async Task<float[]> GetEmbeddingWithCacheAndRateLimitAsync(string key)
-        {  /*
-            * first checks if the embedding for the key is already cached 
-            * and returns it immediately if found to avoid redundant API calls.
-            */
-            if (embeddingCache.TryGetValue(key, out var cachedEmbedding))
-                return cachedEmbedding;
-
-            //acquires a semaphore to ensure only one thread requests the embedding from the external service at a time.
-            await semaphore.WaitAsync(); 
-            try
-            {
-                //double check locking
-                if (embeddingCache.TryGetValue(key, out cachedEmbedding))
-                    return cachedEmbedding;
-
-                var embedding = await embeddingService.GetEmbeddingAsync(key);
-                embeddingCache[key] = embedding; //store the retrieved embedding
-
-                await Task.Delay(500); //pauses the execution for 0.5 seconds to control the request rate (throttle)
-
-                return embedding;
-            }
-            finally
-            {
-                semaphore.Release();
-            }
-        }
         /*
          * This method reads all product records from a MySQL database, 
          * generates embedding vectors for each product's descriptive text, 
@@ -70,11 +42,12 @@ namespace SuperMarket
                             string category = reader.GetString(reader.GetOrdinal("Category"));
                             decimal price = reader.GetDecimal(reader.GetOrdinal("Price"));
 
+                            string redisKey = productId.ToString();
+
                             //Combines product details into a string like "Apple, category: Fruit, price: 1.20".
                             string text = $"{productName}, category: {category}, price: {price}";
                             var vector = await embeddingService.GetEmbeddingAsync(text);
                             
-                            string redisKey = productId.ToString();
 
                             // Write into Redis Hash: product information plus embedding vector
                             RedisHelper.SetProductHash(redisKey, productName, category, price, vector);
@@ -103,10 +76,11 @@ namespace SuperMarket
                             string redisKey = customerId.ToString();
 
                             //Use a shared function to get embeddings that automatically handles caching and rate limiting.
-                            float[] embedding = await GetEmbeddingWithCacheAndRateLimitAsync(customerName);
-                            
+                            string text = $"{customerName}, phone: {phone}, address: {address}";
+                            var vector = await embeddingService.GetEmbeddingAsync(text);
+
                             // Save to Redis
-                            RedisHelper.SetCustomerHash(redisKey, customerName, phone, address, embedding);
+                            RedisHelper.SetCustomerHash(redisKey, customerName, phone, address, vector);
                         }
                     }
                 }
@@ -133,13 +107,14 @@ namespace SuperMarket
                             string redisKey = orderId.ToString();
                             
                             //Use a shared function to get embeddings that automatically handles caching and rate limiting.
-                            float[] embedding = await GetEmbeddingWithCacheAndRateLimitAsync(orderId.ToString());
+                            string text = $"CustomerID: {customerId}, ProductID: {productId}, Quantity: {quantity}, Amount: {amount}";
+                            var vector = await embeddingService.GetEmbeddingAsync(text);
 
                             // Save to Redis
-                            RedisHelper.SetOrderHash(redisKey, customerId, productId, quantity, amount, embedding);
+                            RedisHelper.SetOrderHash(redisKey, customerId, productId, quantity, amount, vector);
 
                             // can also create an order index, for example, a collection of orders per customer.
-                            RedisHelper.AddOrderToCustomerOrders(customerId, orderId);
+                            //RedisHelper.AddOrderToCustomerOrders(customerId, orderId);
                         }
                     }
                 }
@@ -164,11 +139,13 @@ namespace SuperMarket
 
                             decimal currentStock = stockAdded - stockRemoved;
 
-                            string redisKey = productId.ToString();
+                            string redisKey = inventoryId.ToString();
                             //Use a shared function to get embeddings that automatically handles caching and rate limiting.
-                            float[] embedding = await GetEmbeddingWithCacheAndRateLimitAsync(productId.ToString());
+                            string text = $"ProductID: {productId}, StockAdded: {stockAdded}, StockRemoved: {stockRemoved}, CurrentStock: {currentStock}";
+                            var vector = await embeddingService.GetEmbeddingAsync(text);
+
                             // Store into Redis (send multiple embeddings).
-                            RedisHelper.SetInventoryHash(redisKey, stockAdded, stockRemoved, currentStock, embedding);
+                            RedisHelper.SetInventoryHash(redisKey, productId, stockAdded, stockRemoved, currentStock, vector);
 
                         }
                     }

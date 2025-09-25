@@ -58,7 +58,7 @@ namespace SuperMarket
                     foreach (var r in orderResults)
                     {
                         var order = RedisHelper.GetOrderDetails(r.orderId);
-                        sb.AppendLine($"- OrderID: {order.OrderID}, ProductID: {order.ProductID}, Quantity: {order.Quantity}, Amount: {order.Amount}");
+                        sb.AppendLine($"- OrderID: {order.OrderID}, CustomerID: {order.CustomerID}, ProductID: {order.ProductID}, Quantity: {order.Quantity}, Amount: {order.Amount}");
                     }
                 }
 
@@ -70,7 +70,7 @@ namespace SuperMarket
                     foreach (var r in inventoryResults)
                     {
                         var inventory = RedisHelper.GetInventoryDetails(r.inventoryId);
-                        sb.AppendLine($"- IID: {inventory.IID}, ProductID: {inventory.ProductID}, StockAdded: {inventory.StockAdded}, StockRemoved: {inventory.StockRemoved}");
+                        sb.AppendLine($"- IID: {inventory.IID}, ProductID: {inventory.ProductID}, StockAdded: {inventory.StockAdded}, StockRemoved: {inventory.StockRemoved}, CurrentStock: {inventory.CurrentStock}");
                     }
                 }
 

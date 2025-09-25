@@ -22,7 +22,7 @@ namespace SuperMarket
                 if (RedisHelper.IsConnected)
                 {
                    
-                    RedisHelper.CreateVectorIndex();
+                    RedisHelper.CreateProductIndex();
                     RedisHelper.CreateCustomerIndex();
                     RedisHelper.CreateOrderIndex();
                     RedisHelper.CreateInventoryIndex();

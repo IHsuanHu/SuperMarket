@@ -57,5 +57,11 @@ namespace SuperMarket
            ChatForm chat = new ChatForm();
             chat.Show();
         }
+
+        private void button7_Click(object sender, EventArgs e)
+        {
+            Diagram diagram = new Diagram();
+            diagram.Show();
+        }
     }
 }
